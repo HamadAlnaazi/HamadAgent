@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HamadAgent — وكيل تحليل البيانات</title>
+<style>
+  :root{
+    --ink:#17202a; --muted:#5d6b7a; --line:#e3e8ee; --bg:#f7f9fb;
+    --card:#ffffff; --accent:#0f766e; --accent-soft:#e6f4f1; --warn:#b45309;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+  header{background:var(--card);border-bottom:1px solid var(--line)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{font-weight:700;font-size:20px;letter-spacing:.2px}
+  .brand span{color:var(--accent)}
+  nav a{color:var(--muted);text-decoration:none;margin-inline-start:22px;font-size:15px}
+  main{padding:40px 0 64px}
+  h1{font-size:32px;margin:0 0 8px}
+  .lead{color:var(--muted);margin:0 0 28px;max-width:640px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .card h2{font-size:17px;margin:0 0 6px}
+  .card p{color:var(--muted);margin:0 0 16px;font-size:15px}
+  .drop{border:1.5px dashed #c4d0dc;border-radius:12px;padding:28px 16px;
+    text-align:center;color:var(--muted);background:#fbfcfd;cursor:pointer}
+  .drop:hover{border-color:var(--accent);color:var(--accent)}
+  .row{display:flex;gap:10px}
+  input[type=text]{flex:1;border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;font:inherit;background:#fff}
+  input[type=text]:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  button{background:var(--accent);color:#fff;border:0;border-radius:10px;
+    padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+  button:hover{background:#0b5f59}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .kpi small{color:var(--muted);display:block}
+  .kpi strong{font-size:24px}
+  .answer{margin-top:20px}
+  .conf{display:inline-block;background:var(--accent-soft);color:var(--accent);
+    border-radius:999px;padding:2px 12px;font-size:13px;font-weight:600}
+  .src{color:var(--muted);font-size:14px;margin-top:8px}
+  footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding:20px 0}
+  body.dark{--ink:#e8edf2;--muted:#9fb0c0;--line:#26313d;--bg:#0c1117;
+    --card:#131b24;--accent:#2dd4bf;--accent-soft:#12312d}
+  body.dark input[type=text]{background:#0f1620;color:var(--ink)}
+  body.dark .drop{background:#0f1620;border-color:#334355}
+  .theme{background:transparent;color:var(--muted);border:1px solid var(--line);
+    padding:7px 16px;font-weight:500}
+  .theme:hover{background:var(--accent-soft);color:var(--accent)}
+  @media print{
+    header,footer,.grid,#report-actions{display:none}
+    body{background:#fff}
+    .answer{border:0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">Hamad<span>Agent</span></div>
+    <nav>
+      <a href="#analysis">التحليل</a>
+      <a href="#history-card">تقاريري</a>
+      <a href="#about">عن المشروع</a>
+      <button class="theme" id="theme" type="button">الوضع الداكن</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>حلّل بياناتك بسؤال بالعربي</h1>
+  <p class="lead">ارفع ملف CSV أو Excel، واسأل عن بياناتك بلغتك. كل رقم يطلع لك مع مصدره ودرجة الثقة فيه، عشان تتحقق بنفسك قبل ما تعتمد عليه.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>١. ارفع بياناتك</h2>
+      <p>ملف واحد يكفي للبداية، ونفحص جودته قبل أي تحليل.</p>
+      <div class="drop" id="drop">اسحب الملف هنا أو اضغط للاختيار</div>
+      <input type="file" id="file" accept=".csv,.xlsx" hidden>
+    </section>
+
+    <section class="card">
+      <h2>٢. اسأل بالعربي</h2>
+      <p>مثال: كم مجموع الإيرادات حسب المدينة؟</p>
+      <div class="row">
+        <input type="text" id="q" placeholder="اكتب سؤالك عن البيانات">
+        <button id="ask">اسأل</button>
+      </div>
+      <div id="suggestions" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="theme suggestion">كم مجموع الإيرادات حسب المدينة؟</button>
+        <button type="button" class="theme suggestion">كم مجموع الإيرادات حسب المنتج؟</button>
+        <button type="button" class="theme suggestion">كم مجموع الإيرادات؟</button>
+        <button type="button" class="theme suggestion">كم مجموع الوحدات حسب المدينة؟</button>
+        <button type="button" class="theme suggestion">وش أعلى إيرادات؟</button>
+        <button type="button" class="theme suggestion">وش أقل إيرادات؟</button>
+        <button type="button" class="theme suggestion">كم متوسط الإيرادات؟</button>
+        <button type="button" class="theme suggestion">قارن إيرادات أول مدينتين</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><small>الصفوف</small><strong id="k-rows">—</strong></div>
+    <div class="kpi"><small>الأعمدة</small><strong id="k-cols">—</strong></div>
+    <div class="kpi"><small>قيم ناقصة</small><strong id="k-missing">—</strong></div>
+    <div class="kpi"><small>درجة الثقة</small><strong id="k-conf">—</strong></div>
+  </div>
+
+  <section class="card answer">
+    <h2>الجواب</h2>
+    <p id="answer">ارفع ملفًا واسأل سؤالك الأول، وبيظهر الجواب هنا مع مصدر الرقم.</p>
+    <span class="conf" id="conf" hidden></span>
+    <div class="src" id="src"></div>
+    <div class="kpis" id="insights" style="margin-top:16px" hidden>
+      <div class="kpi"><small id="i-total-label">المجموع الكلي</small><strong id="i-total">—</strong></div>
+      <div class="kpi"><small id="i-top-label">الأعلى</small><strong id="i-top">—</strong></div>
+      <div class="kpi"><small id="i-share-label">حصة الأعلى</small><strong id="i-share">—</strong></div>
+      <div class="kpi"><small id="i-count-label">عدد الفئات</small><strong id="i-count">—</strong></div>
+    </div>
+    <div id="chart" style="margin-top:16px"></div>
+    <div class="row" id="report-actions" style="margin-top:18px" hidden>
+      <button type="button" id="view-bar">أعمدة</button>
+      <button type="button" id="view-table">جدول</button>
+      <button type="button" id="view-pie">دائري</button>
+      <button type="button" id="download-pdf">تنزيل تقرير PDF</button>
+      <button type="button" id="clean-data">تنظيف البيانات</button>
+      <button type="button" id="download-clean">تنزيل المنظفة</button>
+    </div>
+  </section>
+  <section class="answer" id="history-card" hidden>
+    <h2>سجل الأسئلة</h2>
+    <div id="history"></div>
+  </section>
+  <section class="answer" id="about">
+    <h2>عن HamadAgent</h2>
+    <p>وكيل تحليل بيانات بالعربي من بناء حمد العنزي، خريج علوم بيانات متخصص في هندسة البيانات والتحليل والذكاء الاصطناعي.</p>
+    <h3>ليش بنيته؟</h3>
+    <p>لأن أغلب أدوات التحليل إنجليزية وتحتاج خبرة تقنية، وكثير من أصحاب الأعمال عندهم بيانات في ملفات إكسل وما يقدرون يستخرجون منها جواب بسرعة. HamadAgent يخليك تسأل بلغتك ويرجع لك الجواب مع داشبورد واضح.</p>
+    <h3>وش يميزه؟</h3>
+    <p>كل رقم يطلع من أداة تحليل حقيقية، ومعه مصدره ودرجة الثقة فيه، وإذا ما فهم السؤال يقولها بصراحة بدل ما يخترع جواب.</p>
+    <h3>مين يستخدمه؟</h3>
+    <p>أصحاب المنشآت الصغيرة والمتوسطة، فرق المبيعات والتسويق، المحللون المبتدئون، وأي شخص عنده ملف بيانات ويبي جواب سريع بالعربي بدون ما يكتب كود.</p>
+    <h3>وش يقدر يسوي؟</h3>
+    <p>فحص جودة البيانات وتنظيفها، مجموع ومتوسط وأعلى وأقل، تجميع حسب مدينة أو منتج أو أي عمود، مقارنة بين فئتين، داشبورد بأعمدة وجدول ورسم دائري، تقرير PDF، وتنزيل البيانات المنظفة.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">HamadAgent — مشروع حمد العنزي لتحليل البيانات بالعربي</div>
+</footer>
+
+<script>
+  const drop = document.getElementById('drop');
+  const file = document.getElementById('file');
+  drop.addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    if (!file.files.length) return;
+    drop.textContent = file.files[0].name;
+    const form = new FormData();
+    form.append('file', file.files[0]);
+    const res = await fetch('/api/profile', {method: 'POST', body: form});
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById('answer').textContent = data.detail || 'صار خطأ بالملف';
+      return;
+    }
+    if (data.suggestions && data.suggestions.length) {
+      const box = document.getElementById('suggestions');
+      box.innerHTML = '';
+      data.suggestions.forEach(text => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'theme suggestion';
+        btn.textContent = text;
+        btn.addEventListener('click', () => {
+          document.getElementById('q').value = text;
+          document.getElementById('ask').click();
+        });
+        box.appendChild(btn);
+      });
+    }
+    document.getElementById('k-rows').textContent = data.rows;
+    document.getElementById('k-cols').textContent = data.columns.length;
+    document.getElementById('k-missing').textContent = data.missing_values;
+    document.getElementById('answer').textContent =
+      'تم فحص الملف. الأعمدة الرقمية: ' + (data.numeric_columns.join('، ') || 'لا يوجد') +
+      (data.warnings && data.warnings.length ? ' تنبيه: ' + data.warnings.join('؛ ') : '');
+  });
+  document.getElementById('ask').addEventListener('click', async () => {
+    const question = document.getElementById('q').value.trim();
+    if (!file.files.length) {
+      document.getElementById('answer').textContent = 'ارفع ملفًا أولًا ثم اسأل.';
+      return;
+    }
+    if (!question) return;
+    const form = new FormData();
+    form.append('file', file.files[0]);
+    form.append('question', question);
+    const res = await fetch('/api/ask', {method: 'POST', body: form});
+    const data = await res.json();
+    document.getElementById('answer').textContent = data.answer;
+    const conf = document.getElementById('conf');
+    conf.hidden = false;
+    conf.textContent = 'درجة الثقة ' + data.confidence + '٪';
+    document.getElementById('k-conf').textContent = data.confidence + '٪';
+    document.getElementById('src').textContent = 'المصدر: ' + data.source +
+      (data.recommendation ? ' التوصية: ' + data.recommendation : '');
+    const historyCard = document.getElementById('history-card');
+    const history = document.getElementById('history');
+    historyCard.hidden = false;
+    const item = document.createElement('div');
+    item.style.cssText = 'padding:10px 0;border-bottom:1px solid var(--line)';
+    item.innerHTML = '<strong>' + question + '</strong><br><span>' + data.answer +
+      '</span><br><small>درجة الثقة ' + data.confidence + '٪</small>';
+    history.prepend(item);
+    window.lastChart = data.chart || [];
+    const insights = document.getElementById('insights');
+    if (window.lastChart.length) {
+      const total = window.lastChart.reduce((sum, g) => sum + g.total, 0);
+      const top = window.lastChart[0];
+      insights.hidden = false;
+      document.getElementById('i-total-label').textContent = 'المجموع الكلي';
+      document.getElementById('i-top-label').textContent = 'الأعلى';
+      document.getElementById('i-share-label').textContent = 'حصة الأعلى';
+      document.getElementById('i-count-label').textContent = 'عدد الفئات';
+      document.getElementById('i-total').textContent = total.toLocaleString();
+      document.getElementById('i-top').textContent = top.name;
+      document.getElementById('i-share').textContent =
+        Math.round(top.total / total * 100) + '٪';
+      document.getElementById('i-count').textContent = window.lastChart.length;
+    } else {
+      insights.hidden = false;
+      document.getElementById('i-total-label').textContent = 'الصفوف';
+      document.getElementById('i-top-label').textContent = 'درجة الثقة';
+      document.getElementById('i-share-label').textContent = 'قيم ناقصة';
+      document.getElementById('i-count-label').textContent = 'الأعمدة';
+      document.getElementById('i-total').textContent =
+        document.getElementById('k-rows').textContent;
+      document.getElementById('i-top').textContent = data.confidence + '٪';
+      document.getElementById('i-share').textContent =
+        document.getElementById('k-missing').textContent;
+      document.getElementById('i-count').textContent =
+        document.getElementById('k-cols').textContent;
+    }
+    document.getElementById('report-actions').hidden = !window.lastChart.length;
+    drawChart('bar');
+  });
+  function drawChart(view) {
+    const chart = document.getElementById('chart');
+    const data = window.lastChart || [];
+    chart.innerHTML = '';
+    if (!data.length) return;
+    if (view === 'pie') {
+      const total = data.reduce((sum, g) => sum + g.total, 0);
+      const colors = ['#0f766e', '#2563eb', '#d97706', '#dc2626', '#7c3aed'];
+      let start = 0;
+      const stops = data.map((g, i) => {
+        const end = start + g.total / total * 360;
+        const stop = colors[i % colors.length] + ' ' + start + 'deg ' + end + 'deg';
+        start = end;
+        return stop;
+      }).join(',');
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;align-items:center;gap:18px;flex-wrap:wrap';
+      wrap.innerHTML = '<div style="width:170px;height:170px;border-radius:50%;background:conic-gradient(' +
+        stops + ')"></div><div>' + data.map((g, i) =>
+          '<div style="margin:6px 0"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:' +
+          colors[i % colors.length] + '"></span> ' + g.name + ' — ' +
+          Math.round(g.total / total * 100) + '٪</div>').join('') + '</div>';
+      chart.appendChild(wrap);
+      return;
+    }
+    if (view === 'table') {
+      const table = document.createElement('table');
+      table.style.cssText = 'width:100%;border-collapse:collapse';
+      table.innerHTML = '<tr><th style="text-align:right;padding:8px;border-bottom:1px solid var(--line)">الفئة</th>' +
+        '<th style="text-align:right;padding:8px;border-bottom:1px solid var(--line)">المجموع</th></tr>' +
+        data.map(g => '<tr><td style="padding:8px;border-bottom:1px solid var(--line)">' + g.name +
+          '</td><td style="padding:8px;border-bottom:1px solid var(--line)"><strong>' +
+          g.total.toLocaleString() + '</strong></td></tr>').join('');
+      chart.appendChild(table);
+      return;
+    }
+    const max = Math.max(...data.map(g => g.total));
+    data.forEach(g => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;margin:6px 0';
+      row.innerHTML = '<span style="width:110px">' + g.name + '</span>' +
+        '<span style="height:14px;border-radius:4px;background:var(--accent);width:' +
+        Math.max(4, g.total / max * 320) + 'px"></span>' +
+        '<strong>' + g.total.toLocaleString() + '</strong>';
+      chart.appendChild(row);
+    });
+  }
+  document.getElementById('view-bar').addEventListener('click', () => drawChart('bar'));
+  document.getElementById('view-table').addEventListener('click', () => drawChart('table'));
+  document.getElementById('view-pie').addEventListener('click', () => drawChart('pie'));
+  document.getElementById('download-pdf').addEventListener('click', () => window.print());
+  document.querySelectorAll('.suggestion').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('q').value = btn.textContent.trim();
+      document.getElementById('ask').click();
+    });
+  });
+  document.getElementById('clean-data').addEventListener('click', async () => {
+    if (!file.files.length) return;
+    const form = new FormData();
+    form.append('file', file.files[0]);
+    const res = await fetch('/api/clean', {method: 'POST', body: form});
+    const data = await res.json();
+    document.getElementById('answer').textContent =
+      'التنظيف: الصفوف من ' + data.rows_before + ' إلى ' + data.rows_after +
+      '، صفوف فاضية محذوفة ' + data.removed_empty +
+      '، مكررة محذوفة ' + data.removed_duplicates +
+      '، قيم ناقصة باقية ' + data.missing_values + ' (ما اخترعنا لها بديل).';
+  });
+  document.getElementById('download-clean').addEventListener('click', async () => {
+    if (!file.files.length) return;
+    const form = new FormData();
+    form.append('file', file.files[0]);
+    const res = await fetch('/api/clean', {method: 'POST', body: form});
+    const data = await res.json();
+    if (!data.rows.length) return;
+    const headers = Object.keys(data.rows[0]);
+    const csv = [headers.join(',')].concat(
+      data.rows.map(row => headers.map(h => row[h]).join(','))
+    ).join('\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));
+    link.download = 'cleaned_data.csv';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+  const themeBtn = document.getElementById('theme');
+  if (localStorage.getItem('hamadagent-theme') === 'dark') {
+    document.body.classList.add('dark');
+    themeBtn.textContent = 'الوضع الفاتح';
+  }
+  themeBtn.addEventListener('click', () => {
+    const dark = document.body.classList.toggle('dark');
+    themeBtn.textContent = dark ? 'الوضع الفاتح' : 'الوضع الداكن';
+    localStorage.setItem('hamadagent-theme', dark ? 'dark' : 'light');
+  });
+</script>
+</body>
+</html>

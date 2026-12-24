@@ -1,0 +1,11 @@
+date,city,product,units,revenue
+2026-12-01,Riyadh,Data Course,4,2400
+2026-12-02,Riyadh,Python Course,3,1500
+2026-12-03,Dammam,Data Course,2,1200
+2026-12-04,Khobar,SQL Course,5,2000
+2026-12-05,Riyadh,Data Course,6,3600
+2026-12-06,Hafr Al Batin,Python Course,1,500
+2026-12-07,Riyadh,SQL Course,4,1600
+2026-12-08,Dammam,Python Course,2,1000
+2026-12-09,Khobar,Data Course,3,1800
+2026-12-10,Riyadh,Python Course,,1000
