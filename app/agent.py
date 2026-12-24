@@ -5,6 +5,7 @@ A language model replaces the rules in the next phase, while the
 tools and the reviewer stay exactly as they are.
 """
 
+from app import llm
 from app.tools import group_sum, monthly_sum, numeric_summary, profile, top_groups
 
 VALUE_WORDS = {
@@ -39,7 +40,44 @@ def _find_column(question: str, mapping: dict, available: list[str]) -> str | No
 def answer(rows: list[dict], question: str) -> dict:
     """Answer one Arabic question with a tool result and its source."""
     info = profile(rows)
-    value_column = _find_column(question, VALUE_WORDS, info["numeric_columns"])
+    # A question with no known column word goes to the language model.
+    known = _find_column(question, VALUE_WORDS, info["numeric_columns"])
+    if known is None:
+        choice = llm.plan(question, info["columns"], info["numeric_columns"])
+        if choice:
+            value_column = choice["value_column"]
+            group_column = choice.get("group_column")
+            if choice["tool"] in ("group_sum", "top_groups", "compare") and group_column:
+                result = (
+                    top_groups(rows, group_column, value_column, 10)
+                    if choice["tool"] == "top_groups"
+                    else group_sum(rows, group_column, value_column)
+                )
+                top = result["groups"][0] if result["groups"] else None
+                return {
+                    "answer": (
+                        f"أعلى {group_column} هي {top['name']} بمجموع {top['total']:,.0f} "
+                        f"من عمود {value_column}."
+                        if top else "ما لقيت بيانات كافية للجواب."
+                    ),
+                    "confidence": 85,
+                    "source": f"النموذج اللغوي اختار أداة التجميع على عمودي {value_column} و{group_column} من {info['rows']} صف، والرقم من الأداة",
+                    "chart": result["groups"],
+                    "recommendation": (
+                        f"{top['name']} في الصدارة، فحافظ على قوتها وراقب أقرب منافس لها."
+                        if top else ""
+                    ),
+                }
+            result = numeric_summary(rows, value_column)
+            operation = choice.get("operation", "sum")
+            labels = {"sum": "مجموع", "average": "متوسط", "max": "أعلى قيمة في", "min": "أقل قيمة في"}
+            return {
+                "answer": f"{labels.get(operation, 'مجموع')} {value_column} هو {result.get(operation, result['sum']):,.0f}.",
+                "confidence": 85,
+                "source": f"النموذج اللغوي اختار أداة الملخص الرقمي على عمود {value_column} من {result['count']} قيمة، والرقم من الأداة",
+                "chart": [],
+            }
+    value_column = known
     group_column = _find_column(
         question, GROUP_WORDS,
         [c for c in info["columns"] if c != value_column],
@@ -146,6 +184,41 @@ def answer(rows: list[dict], question: str) -> dict:
             "answer": text,
             "confidence": 90,
             "source": f"أداة الملخص الرقمي على عمود {value_column} من {result['count']} قيمة",
+            "chart": [],
+        }
+
+    choice = llm.plan(question, info["columns"], info["numeric_columns"])
+    if choice:
+        value_column = choice["value_column"]
+        group_column = choice.get("group_column")
+        if choice["tool"] in ("group_sum", "top_groups", "compare") and group_column:
+            result = (
+                top_groups(rows, group_column, value_column, 10)
+                if choice["tool"] == "top_groups"
+                else group_sum(rows, group_column, value_column)
+            )
+            top = result["groups"][0] if result["groups"] else None
+            return {
+                "answer": (
+                    f"أعلى {group_column} هي {top['name']} بمجموع {top['total']:,.0f} "
+                    f"من عمود {value_column}."
+                    if top else "ما لقيت بيانات كافية للجواب."
+                ),
+                "confidence": 85,
+                "source": f"النموذج اللغوي اختار أداة التجميع على عمودي {value_column} و{group_column} من {info['rows']} صف، والرقم من الأداة",
+                "chart": result["groups"],
+                "recommendation": (
+                    f"{top['name']} في الصدارة، فحافظ على قوتها وراقب أقرب منافس لها."
+                    if top else ""
+                ),
+            }
+        result = numeric_summary(rows, value_column)
+        operation = choice.get("operation", "sum")
+        labels = {"sum": "مجموع", "average": "متوسط", "max": "أعلى قيمة في", "min": "أقل قيمة في"}
+        return {
+            "answer": f"{labels.get(operation, 'مجموع')} {value_column} هو {result.get(operation, result['sum']):,.0f}.",
+            "confidence": 85,
+            "source": f"النموذج اللغوي اختار أداة الملخص الرقمي على عمود {value_column} من {result['count']} قيمة، والرقم من الأداة",
             "chart": [],
         }
 
